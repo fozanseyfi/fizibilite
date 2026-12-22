@@ -3329,5 +3329,9 @@
 "Elektrikli / indüksiyon":"Electric / induction",
 "Yıllık km":"Annual km",
 "Tahmini yıllık tüketim":"Estimated annual consumption",
-"Havuz":"Pool"
+"Havuz":"Pool",
+"Mesken GES Fizibilitesi":"Residential Solar Feasibility",
+"Konut":"Dwelling",
+"≈ aylık ortalama {0} kWh":"≈ monthly average {0} kWh",
+"≈ aylık ortalama":"≈ monthly average"
 }
