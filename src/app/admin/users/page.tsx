@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDateTr } from "@/components/shared/section-card";
 import { useToast } from "@/components/admin/toast";
-import { ROLE_LABELS, useAuthStore, useSession, type Role } from "@/lib/auth-store";
+import { ROLE_LABELS, useAuthStore, useSession, useTeam, type Role } from "@/lib/auth-store";
 
 const ROLES = Object.entries(ROLE_LABELS) as [Role, string][];
 
@@ -36,6 +36,7 @@ function RolePill({ role, className = "" }: { role: Role; className?: string }) 
 
 export default function UsersPage() {
   const session = useSession();
+  useTeam();
   const accounts = useAuthStore((s) => s.accounts);
   const invites = useAuthStore((s) => s.invites);
   const invite = useAuthStore((s) => s.invite);
@@ -147,10 +148,11 @@ export default function UsersPage() {
                       ) : (
                         <select
                           value={u.role}
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const r = e.target.value as Role;
-                            setRole(u.id, r);
-                            toast(`${u.fullName}: rol ${ROLE_LABELS[r]} olarak güncellendi`, "success");
+                            const res = await setRole(u.id, r);
+                            if (res.ok) toast(`${u.fullName}: rol ${ROLE_LABELS[r]} olarak güncellendi`, "success");
+                            else toast(res.error, "error", 6000);
                           }}
                           className={`${selectCls} max-w-[150px]`}
                           aria-label={`${u.fullName} rolü`}
@@ -165,10 +167,11 @@ export default function UsersPage() {
                       {isAdmin && !me && (
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(`${u.fullName} panelden çıkarılsın mı?`)) {
-                              removeAccount(u.id);
-                              toast("Üye panelden çıkarıldı", "success");
+                          onClick={async () => {
+                            if (confirm(`${u.fullName} panelden çıkarılsın mı? Hesabı ve projeleri kalıcı olarak silinir.`)) {
+                              const res = await removeAccount(u.id);
+                              if (res.ok) toast("Üye panelden çıkarıldı", "success");
+                              else toast(res.error, "error", 6000);
                             }
                           }}
                           className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
@@ -207,7 +210,10 @@ export default function UsersPage() {
                     {isAdmin && (
                       <button
                         type="button"
-                        onClick={() => cancelInvite(i.id)}
+                        onClick={async () => {
+                          const res = await cancelInvite(i.id);
+                          if (!res.ok) toast(res.error, "error", 6000);
+                        }}
                         className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         title="Daveti iptal et"
                       >
@@ -241,8 +247,8 @@ export default function UsersPage() {
       {open && (
         <InviteDialog
           onClose={() => setOpen(false)}
-          onSubmit={(email, role) => {
-            const r = invite({ email, role });
+          onSubmit={async (email, role) => {
+            const r = await invite({ email, role });
             if (!r.ok) {
               toast(r.error, "error");
               return false;
@@ -256,7 +262,7 @@ export default function UsersPage() {
   );
 }
 
-function InviteDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (email: string, role: Role) => boolean }) {
+function InviteDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (email: string, role: Role) => Promise<boolean> }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("user");
   const ref = useRef<HTMLInputElement>(null);
@@ -281,9 +287,9 @@ function InviteDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (e
         </div>
         <form
           className="space-y-4 px-5 py-4"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (onSubmit(email, role)) onClose();
+            if (await onSubmit(email, role)) onClose();
           }}
         >
           <div className="relative">

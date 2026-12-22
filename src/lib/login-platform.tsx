@@ -39,10 +39,10 @@ export const LOGIN_PLATFORM: LoginPlatform = {
   },
   hero: { img: hero.img, caption: `Gerçek ekran: ${hero.title}`, href: `/tanitim#${hero.id}` },
   privacy: [
-    "Hesap ve veriler yalnızca bu tarayıcıda tutulur",
+    "Hesap ve projeler Avrupa'daki bulut veritabanında saklanır",
+    "Her kullanıcı yalnızca kendi projelerini görür",
     "Şifreler düz metin saklanmaz",
     "Üçüncü taraf izleme ya da reklam yok",
-    "Bulut eşitleme yakında",
   ],
   tour: {
     text: TOUR.promoText,

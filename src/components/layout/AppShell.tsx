@@ -15,7 +15,7 @@ const AUTH_ROUTES = ['/login', '/register', '/forgot-password'];
 const isAuthRoute = (p: string) => AUTH_ROUTES.some((r) => p === r || p.startsWith(`${r}/`));
 
 /** Herkese açık sayfalar: oturum gerekmez, oturum olsa da yönlendirme yapılmaz (paylaşım linki) */
-const PUBLIC_ROUTES = ["/p", "/tanitim"];
+const PUBLIC_ROUTES = ["/p", "/tanitim", "/reset-password"];
 const isPublicRoute = (p: string) => PUBLIC_ROUTES.some((r) => p === r || p.startsWith(`${r}/`));
 
 /** Diğer platformlarla ortak şablonu koruyan sayfalar: klasik görünüm uygulanmaz */

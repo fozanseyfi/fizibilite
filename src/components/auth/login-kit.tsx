@@ -63,6 +63,8 @@ export interface LoginFormProps {
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   pending?: boolean;
   error?: string | null;
+  /** Hata dışı bilgi kutusu (ör. onay e-postasını yeniden gönder) */
+  info?: React.ReactNode;
   defaultEmail?: string;
   defaultPassword?: string;
   /**
@@ -208,6 +210,11 @@ function LoginForm({ p, form }: { p: LoginPlatform; form: LoginFormProps }) {
         {form.error && (
           <div role="alert" className="rounded border border-[var(--lk-err)] bg-[var(--lk-err-bg)] px-3 py-2 text-[13px] text-[var(--lk-err)]">
             {form.error}
+          </div>
+        )}
+        {form.info && (
+          <div role="status" className="rounded border border-[var(--lk-line,#d9e0ec)] bg-[var(--lk-soft,#f4f6fa)] px-3 py-2 text-[13px]">
+            {form.info}
           </div>
         )}
         {form.mode === "profile" && (

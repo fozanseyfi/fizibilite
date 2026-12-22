@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/admin/toast';
 import { useSession } from '@/lib/auth-store';
@@ -32,22 +32,26 @@ export function useProjectSave<I extends object>(opts: {
   const [baseline, setBaseline] = useState(snapshot);
   const dirty = snapshot !== baseline;
   const [err, setErr] = useState<string | null>(null);
+  // Çift tıklamada iki kayıt oluşmasın
+  const busy = useRef(false);
 
   /** navigate=false: "Kaydet ve Çık" penceresinden çağrılır, yönlendirmeyi pencere yapar. */
   const persist = useCallback(
-    (navigate: boolean): boolean => {
+    async (navigate: boolean): Promise<boolean> => {
       if (!session) {
         setErr('Oturum bulunamadı, lütfen tekrar giriş yapın.');
         return false;
       }
-      const r = saveProject({
+      if (busy.current) return false;
+      busy.current = true;
+      const r = await saveProject({
         id: projectId,
         ownerId: session.id,
         name,
         kind,
         inputs: inputs as Record<string, unknown>,
         summary: buildSummary(),
-      });
+      }).finally(() => { busy.current = false; });
       if (!r.ok) {
         setErr(r.error);
         toast(r.error, 'error', 6000);
@@ -66,13 +70,16 @@ export function useProjectSave<I extends object>(opts: {
   useDirtyTracker(dirty, saveForGuard);
 
   const save = useCallback(() => {
-    persist(true);
+    void persist(true);
   }, [persist]);
 
-  const del = useCallback(() => {
+  const del = useCallback(async () => {
     if (!projectId || !confirm('Bu proje silinsin mi?')) return;
+    if (!(await removeProject(projectId))) {
+      toast('Proje silinemedi. Lütfen tekrar deneyin.', 'error', 6000);
+      return;
+    }
     setBaseline(snapshot); // silinen projede "kaydedilmedi" uyarısı çıkmasın
-    removeProject(projectId);
     toast('Proje silindi.', 'success');
     router.push('/projects');
   }, [projectId, removeProject, toast, router, snapshot]);

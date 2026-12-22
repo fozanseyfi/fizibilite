@@ -34,6 +34,11 @@ export default function SharePage() {
   const session = useSession();
   const all = useStore((s) => s.shareLinks);
   const removeShareLink = useStore((s) => s.removeShareLink);
+  const loadShareLinks = useStore((s) => s.loadShareLinks);
+  const loadedFor = useStore((s) => s.shareLinksFor);
+  useEffect(() => {
+    if (session && loadedFor !== session.id) void loadShareLinks(session.id);
+  }, [session, loadedFor, loadShareLinks]);
   const links = useMemo(() => all.filter((l) => l.ownerId === session?.id), [all, session?.id]);
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState<ShareLink | null>(null);
@@ -46,7 +51,7 @@ export default function SharePage() {
       danger: true,
       confirmText: "Kaldır",
     }))) return;
-    removeShareLink(l.id);
+    if (!(await removeShareLink(l.id))) alert("Link kaldırılamadı. Lütfen tekrar deneyin.");
   }
 
   return (
@@ -196,7 +201,11 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
         createdAt: now.toISOString(),
         expiresAt,
       };
-      addShareLink(link);
+      if (!(await addShareLink(link))) {
+        setError("Link kaydedilemedi. Lütfen tekrar deneyin.");
+        setBusy(false);
+        return;
+      }
       onCreated(link);
     } catch {
       setError("Link oluşturulamadı. Tarayıcınız güncel değilse güncelleyip tekrar deneyin.");

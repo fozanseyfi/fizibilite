@@ -35,9 +35,9 @@ export default function AccountPage() {
   const roleLabel = ROLE_LABELS[session.role];
   const isAdmin = session.role === "admin";
 
-  function onProfile(e: React.FormEvent<HTMLFormElement>) {
+  async function onProfile(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const r = updateProfile({ fullName: String(new FormData(e.currentTarget).get("fullName")) });
+    const r = await updateProfile({ fullName: String(new FormData(e.currentTarget).get("fullName")) });
     setProfileMsg(r.ok ? { tone: "success", text: r.message ?? "Kaydedildi." } : { tone: "error", text: r.error });
   }
 
@@ -71,9 +71,14 @@ export default function AccountPage() {
     URL.revokeObjectURL(url);
   }
 
-  function onDelete() {
+  async function onDelete() {
     if (confirmText !== "SİL") return;
-    deleteMyAccount();
+    const r = await deleteMyAccount();
+    if (!r.ok) {
+      setPwdMsg({ tone: "error", text: r.error });
+      setShowDelete(false);
+      return;
+    }
     router.replace("/login");
   }
 

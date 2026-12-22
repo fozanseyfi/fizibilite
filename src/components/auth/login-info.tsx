@@ -29,13 +29,11 @@ export function PlatformNoteCard() {
 }
 
 export function PrivacyCard() {
-  // NOT: Yerel mod (localStorage) için doğru olan maddeler.
-  // Supabase geçişinde RLS / hesap izolasyonu maddeleriyle güncellenecek.
   const items = [
-    "Hesap ve veriler yalnızca bu tarayıcıda tutulur",
-    "Şifreler düz metin saklanmaz (salt + SHA-256)",
+    "Hesap ve projeler Avrupa'daki bulut veritabanında (Supabase) saklanır",
+    "Her kullanıcı yalnızca kendi projelerini görür",
+    "Şifreler düz metin saklanmaz",
     "Üçüncü taraf izleme veya analitik yok",
-    "Bulut senkronu yakında (Supabase)",
   ];
   return (
     <div className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-4">

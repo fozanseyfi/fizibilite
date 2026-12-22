@@ -15,6 +15,7 @@ export default function RegisterPage() {
   const register = useAuthStore((s) => s.register);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,9 +32,12 @@ export default function RegisterPage() {
       email: String(fd.get("email")),
       password,
     });
-    // Başarılıysa oturum açılır, AppShell ana sayfaya yönlendirir
+    // Onay e-postası gönderildiyse bilgi ekranı; onay kapalıysa oturum açılır, AppShell yönlendirir
     if (!res.ok) {
       setError(res.error);
+      setPending(false);
+    } else if (res.message) {
+      setSentTo(res.message);
       setPending(false);
     }
   }
@@ -48,6 +52,18 @@ export default function RegisterPage() {
               subtitle="E-posta adresinizle kayıt olun ve ilk fizibilite modelinizi dakikalar içinde kurun."
             />
 
+            {sentTo ? (
+              <div className="mt-5 space-y-4 sm:mt-7">
+                <AuthAlert tone="info">{sentTo}</AuthAlert>
+                <p className="text-[13px] text-muted-foreground">
+                  E-posta birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın. Onayladıktan sonra{" "}
+                  <Link href="/login" className="font-semibold text-solar-dark hover:underline dark:text-solar-light">
+                    giriş yapabilirsiniz
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : (
             <form onSubmit={onSubmit} className="mt-5 space-y-3.5 sm:mt-7 sm:space-y-4">
               {error && <AuthAlert tone="error">{error}</AuthAlert>}
               <div className="space-y-1.5">
@@ -70,6 +86,7 @@ export default function RegisterPage() {
                 {pending ? "Kayıt yapılıyor..." : "Kayıt Ol"}
               </Button>
             </form>
+            )}
 
             <p className="mt-4 text-center text-[13px] text-muted-foreground sm:mt-5 sm:text-sm">
               Zaten hesabınız var mı?{" "}
@@ -78,12 +95,6 @@ export default function RegisterPage() {
               </Link>
             </p>
 
-            <div className="mt-5 sm:mt-6">
-              <AuthAlert tone="info">
-                Şu an <strong>yerel mod</strong>: hesabınız bu tarayıcıda saklanır. Bulut hesabına
-                (Supabase) geçişte yeniden kayıt gerekebilir.
-              </AuthAlert>
-            </div>
           </div>
         </section>
 
