@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { formatDateTr } from "@/components/shared/section-card";
 import { useToast } from "@/components/admin/toast";
 import { ROLE_LABELS, useAuthStore, useSession, useTeam, type Role } from "@/lib/auth-store";
+import { siteOrigin } from "@/lib/supabase";
 
 const ROLES = Object.entries(ROLE_LABELS) as [Role, string][];
 
@@ -23,6 +24,16 @@ const selectCls =
 function initials(name: string) {
   const p = name.trim().split(/\s+/).filter(Boolean);
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toLocaleUpperCase("tr-TR") || "?";
+}
+
+/** Yöneticinin kendi e-posta uygulamasında hazır davet mesajı */
+function inviteMailto(email: string, roleLabel: string, inviter: string) {
+  const link = `${siteOrigin()}/register`;
+  const subject = "Fizibilite Platformu daveti";
+  const body =
+    `Merhaba,\n\n${inviter ? inviter + " sizi" : "Sizi"} Fizibilite Platformu'na ${roleLabel.toLocaleLowerCase("tr-TR")} olarak davet etti.\n\n` +
+    `Bu e-posta adresiyle (${email}) kayıt olun; rolünüz otomatik atanır:\n${link}\n\nDavet 7 gün geçerlidir.`;
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 function RolePill({ role, className = "" }: { role: Role; className?: string }) {
@@ -208,6 +219,15 @@ export default function UsersPage() {
                       </p>
                     </div>
                     {isAdmin && (
+                      <div className="flex shrink-0 items-center">
+                      <a
+                        href={inviteMailto(i.email, ROLE_LABELS[i.role], session?.fullName ?? "")}
+                        className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                        title="Davet e-postası gönder"
+                        aria-label="Davet e-postası gönder"
+                      >
+                        <Mail className="size-4" />
+                      </a>
                       <button
                         type="button"
                         onClick={async () => {
@@ -219,6 +239,7 @@ export default function UsersPage() {
                       >
                         <X className="size-4" />
                       </button>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -322,7 +343,7 @@ function InviteDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (e
             })}
           </div>
           <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-            Davet e-postası gönderimi bulut hesabına (Supabase) geçişle aktif olacak. Şimdilik davet edilen kişi aynı e-postayla kayıt olduğunda rolü otomatik atanır.
+            Davet edilen kişi bu e-postayla kayıt olduğunda rolü otomatik atanır. Davet 7 gün geçerlidir; bekleyen davetler listesindeki zarf simgesiyle kayıt linkini kişiye e-postayla iletebilirsiniz.
           </p>
           <div className="flex justify-end gap-2 border-t pt-4">
             <Button type="button" variant="outline" onClick={onClose}>Vazgeç</Button>

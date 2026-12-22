@@ -285,8 +285,21 @@ async function applySession(session: Session | null, isSignIn: boolean) {
     useAuthStore.setState({ profile: null, accounts: [], invites: [], ready: true });
     return;
   }
-  if (uid === currentUserId && useAuthStore.getState().profile) {
-    useAuthStore.setState({ ready: true });
+  // Sorgu nesnesi tembeldir: await edilmezse istek hiç gönderilmez
+  const stampLogin = async () => {
+    const now = new Date().toISOString();
+    await supabase.from("profiles").update({ last_login_at: now }).eq("id", uid);
+    return now;
+  };
+  const current = useAuthStore.getState().profile;
+  if (uid === currentUserId && current) {
+    // Onay linkinden gelişte oturum önce getSession ile işlenir, SIGNED_IN sonra gelir
+    // (SIGNED_IN sekmeye dönüşte de gelebilir — 10 dk içinde tekrar yazma)
+    const last = current.lastLoginAt ? Date.parse(current.lastLoginAt) : 0;
+    if (isSignIn && Date.now() - last > 10 * 60_000) {
+      const now = await stampLogin();
+      useAuthStore.setState({ profile: { ...current, lastLoginAt: now }, ready: true });
+    } else useAuthStore.setState({ ready: true });
     return;
   }
   currentUserId = uid;
@@ -297,11 +310,7 @@ async function applySession(session: Session | null, isSignIn: boolean) {
     profile = await fetchProfile(uid);
   }
   if (currentUserId !== uid) return;
-  if (profile && isSignIn) {
-    const now = new Date().toISOString();
-    profile = { ...profile, lastLoginAt: now };
-    void supabase.from("profiles").update({ last_login_at: now }).eq("id", uid);
-  }
+  if (profile && isSignIn) profile = { ...profile, lastLoginAt: await stampLogin() };
   useAuthStore.setState({ profile, ready: true });
 }
 

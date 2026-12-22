@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/auth/password-input";
 import { FieldGroup, FormMessage, formatDateTr } from "@/components/shared/section-card";
 import { ROLE_LABELS, initials, useAuthStore, useSession } from "@/lib/auth-store";
+import { supabase } from "@/lib/supabase";
 
 type Msg = { tone: "error" | "success"; text: string } | null;
 
@@ -57,10 +58,21 @@ export default function AccountPage() {
     setPwdMsg(r.ok ? { tone: "success", text: r.message ?? "Güncellendi." } : { tone: "error", text: r.error });
   }
 
-  function onExport() {
+  async function onExport() {
     const s = session!;
+    // RLS yalnızca kullanıcının kendi satırlarını döndürür
+    const [projects, links] = await Promise.all([
+      supabase.from("projects").select("*").order("created_at"),
+      supabase.from("share_links").select("*").order("created_at"),
+    ]);
+    if (projects.error || links.error) {
+      setPwdMsg({ tone: "error", text: "Veriler alınamadı, lütfen tekrar deneyin." });
+      return;
+    }
     const data = {
       profil: { adSoyad: s.fullName, eposta: s.email, rol: roleLabel, uyelik: s.createdAt, sonGiris: s.lastLoginAt },
+      projeler: projects.data,
+      paylasimLinkleri: links.data,
       disaAktarim: new Date().toISOString(),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
@@ -186,7 +198,7 @@ export default function AccountPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="text-[13.5px] font-semibold">Verilerimi indir</p>
-            <p className="text-xs text-muted-foreground">Profil ve üyelik bilgileriniz, JSON dosyası olarak.</p>
+            <p className="text-xs text-muted-foreground">Profil, projeler ve paylaşım linkleriniz, JSON dosyası olarak.</p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={onExport} className="gap-1.5">
             <Download className="size-3.5" /> İndir
@@ -217,7 +229,7 @@ export default function AccountPage() {
             <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.04] p-3">
               <label className="min-w-[220px] flex-1 space-y-1.5">
                 <span className="block text-xs">
-                  Onaylamak için <strong className="font-mono">SİL</strong> yazın
+                  Onaylamak için şunu yazın: <strong className="font-mono">SİL</strong>
                 </span>
                 <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="SİL" className="h-9 font-mono font-semibold" autoFocus />
               </label>
